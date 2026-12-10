@@ -1,34 +1,36 @@
-# RAG Question Answering
+# RAG Question Answering and Exam Generator
 
-Two small projects built on the same idea: **find the most relevant text first, then let a language model work from it** (Retrieval-Augmented Generation).
+Two small projects built on the same idea: **find the most relevant text first, then let a language model work only from it** (Retrieval-Augmented Generation). Both refuse when they don't have the information, instead of making it up.
 
-| Project | You give it | It gives you | Built with |
+| Project | You give it | It gives you | Measured |
 |---|---|---|---|
-| [Exam generator](exam-generator/) | A topic | Multiple-choice questions written from a document | LangChain agent, FAISS, OpenAI `gpt-4o-mini` |
-| [Question answering](question-answering/) | A question about startups | An answer based on the closest company record | OpenAI embeddings, cosine similarity, `gpt-3.5-turbo` |
+| [Question answering](question-answering/) | A question about 1,199 startups | An answer from that company's record | 30/30 correct, 10/10 invented companies refused |
+| [Exam generator](exam-generator/) | A topic | 2 multiple-choice questions written from a document | 19/20 answer keys confirmed, 5/5 off-document topics refused |
+
+Details and limits: [VERIFICATION.md](VERIFICATION.md).
+
+![Real output from both projects](docs/demo.png)
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    DOC["Documents"] --> EMB["Embeddings"]
+    DOC["Documents"] --> EMB["Local embeddings (MiniLM)"]
     Q["Question or topic"] --> SEARCH["Similarity search"]
     EMB --> SEARCH
-    SEARCH --> CTX["Most relevant text"]
-    CTX --> LLM["Language model"]
+    SEARCH --> CHECK{"Does it cover this?"}
+    CHECK -- yes --> LLM["Language model (Groq)"]
+    CHECK -- no --> NO["Says it doesn't know"]
     LLM --> OUT["Answer or exam questions"]
 ```
 
 ## Run it
 
-You need Python 3.11 and an OpenAI API key. Each folder has its own notebook and `requirements.txt`. The notebook asks for the key when it starts, or reads `OPENAI_API_KEY` from your environment.
+You need Python 3.11 and a free [Groq API key](https://console.groq.com/keys). Embeddings run on your machine.
 
 ```bash
 cd exam-generator        # or: cd question-answering
 pip install -r requirements.txt
-jupyter notebook
+cp ../.env.example .env  # add your key
+jupyter notebook         # or: python evaluate.py
 ```
-
-## Testing
-
-Two bugs were found and fixed when the projects were merged. Details are in [VERIFICATION.md](VERIFICATION.md).
